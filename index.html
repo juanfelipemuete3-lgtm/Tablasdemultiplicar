@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tablas de multiplicar 1-10</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--text:#e6eef6}
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--bg),#061023);color:var(--text);display:flex;align-items:center;justify-content:center;padding:24px}
+    .app{width:100%;max-width:920px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:20px;border-radius:14px;box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between}
+    h1{font-size:20px;margin:0}
+    .controls{display:flex;gap:10px;align-items:center;margin-top:12px}
+    select,input[type=number]{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text)}
+    button{background:var(--accent);border:0;padding:8px 12px;border-radius:8px;color:#022;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text);font-weight:600}
+    main{margin-top:16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+    .card{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+    .card h2{margin:0 0 8px 0;font-size:16px}
+    .line{font-family:monospace;padding:2px 0}
+    footer{margin-top:14px;display:flex;gap:8px;align-items:center;justify-content:flex-end}
+    @media (max-width:520px){header{flex-direction:column;align-items:flex-start}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Generador de tablas de multiplicar (1–10)</h1>
+        <div style="opacity:.8;font-size:13px">Elige una tabla o muestra todas. Interactivo y listo para imprimir.</div>
+      </div>
+      <div style="text-align:right;opacity:.75;font-size:12px">Hecho con HTML + JavaScript</div>
+    </header>
+
+    <div class="controls">
+      <label for="tabla">Tabla:</label>
+      <select id="tabla" aria-label="Selecciona tabla">
+        <option value="0">-- Seleccionar --</option>
+      </select>
+
+      <button id="mostrar">Mostrar</button>
+      <button id="mostrarTodas" class="ghost">Mostrar todas</button>
+      <button id="imprimir" class="ghost">Imprimir</button>
+      <button id="copiar" class="ghost">Copiar al portapapeles</button>
+    </div>
+
+    <main>
+      <div id="salida" class="grid" aria-live="polite"></div>
+    </main>
+
+    <footer>
+      <div style="opacity:.7;font-size:13px">Multiplicaciones del 1 al 10 • Juan</div>
+    </footer>
+  </div>
+
+  <script>
+    // Poblar el selector 1..10
+    const select = document.getElementById('tabla');
+    for(let i=1;i<=10;i++){
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = i;
+      select.appendChild(opt);
+    }
+
+    const salida = document.getElementById('salida');
+    const mostrar = document.getElementById('mostrar');
+    const mostrarTodas = document.getElementById('mostrarTodas');
+    const imprimir = document.getElementById('imprimir');
+    const copiar = document.getElementById('copiar');
+
+    function generarTabla(n){
+      // devuelve un elemento .card con la tabla del número n
+      const card = document.createElement('section');
+      card.className = 'card';
+      const h = document.createElement('h2');
+      h.textContent = `Tabla del ${n}`;
+      card.appendChild(h);
+      for(let i=1;i<=10;i++){
+        const l = document.createElement('div');
+        l.className = 'line';
+        l.textContent = `${n} × ${i} = ${n*i}`;
+        card.appendChild(l);
+      }
+      return card;
+    }
+
+    function mostrarTabla(n){
+      salida.innerHTML = '';
+      salida.appendChild(generarTabla(n));
+    }
+
+    function mostrarTodasTablas(){
+      salida.innerHTML = '';
+      for(let n=1;n<=10;n++){
+        salida.appendChild(generarTabla(n));
+      }
+    }
+
+    mostrar.addEventListener('click', ()=>{
+      const val = Number(select.value);
+      if(!val){
+        alert('Selecciona una tabla del 1 al 10.');
+        return;
+      }
+      mostrarTabla(val);
+    });
+
+    mostrarTodas.addEventListener('click', ()=>{
+      mostrarTodasTablas();
+    });
+
+    imprimir.addEventListener('click', ()=>{
+      // Imprimir solo la sección de salida
+      const original = document.body.innerHTML;
+      const contenido = salida.outerHTML;
+      document.body.innerHTML = '<div style="padding:20px">' + contenido + '</div>';
+      window.print();
+      location.reload(); // recarga para restaurar la app
+    });
+
+    copiar.addEventListener('click', async ()=>{
+      // construir texto plano de todas las tablas visibles
+      if(!salida.children.length){
+        alert('No hay tablas para copiar. Muestra una o todas primero.');
+        return;
+      }
+      let texto = '';
+      for(const card of salida.children){
+        texto += card.querySelector('h2').textContent + '\n';
+        for(const line of card.querySelectorAll('.line')){
+          texto += line.textContent + '\n';
+        }
+        texto += '\n';
+      }
+      try{
+        await navigator.clipboard.writeText(texto);
+        alert('Tablas copiadas al portapapeles.');
+      }catch(e){
+        // fallback
+        const ta = document.createElement('textarea');
+        ta.value = texto; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+        alert('Tablas copiadas (método alternativo).');
+      }
+    });
+
+    // Mostrar por defecto la tabla 1 al cargar
+    mostrarTabla(1);
+  </script>
+</body>
+</html>
